@@ -24,6 +24,8 @@ def pwa_serviceworker(context):
         # Only the public key goes to the browser
         "PWA_WEBPUSH": {"VAPID_PUBLIC_KEY": webpush["VAPID_PUBLIC_KEY"]},
         "csp_nonce": _nonce(context),
+        # The CSRF cookie may be HttpOnly, so the subscribe script gets the token from the page
+        "csrf_token": context.get("csrf_token"),
     }
 
 

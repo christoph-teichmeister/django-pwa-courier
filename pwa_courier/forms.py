@@ -3,6 +3,7 @@ from django.utils.timezone import now
 
 from pwa_courier.models import PushSubscription
 from pwa_courier.settings import user_wants_push
+from pwa_courier.validators import validate_push_endpoint
 
 
 class PushSubscriptionForm(forms.ModelForm):
@@ -12,18 +13,35 @@ class PushSubscriptionForm(forms.ModelForm):
         model = PushSubscription
         fields = ("user", "browser", "user_agent", "endpoint", "auth", "p256dh", "status_type")
 
+    def clean_endpoint(self) -> str:
+        endpoint = self.cleaned_data["endpoint"]
+        # Unsubscribing only deletes, and must keep working for rows stored before this check existed.
+        if self.data.get("status_type") != "unsubscribe":
+            validate_push_endpoint(endpoint)
+        return endpoint
+
+    def validate_unique(self) -> None:
+        # Re-confirming an existing endpoint is the normal case, save_or_delete() upserts.
+        pass
+
     def save_or_delete(self) -> None:
-        data = dict(self.cleaned_data)
-        status_type = data.pop("status_type")
-        defaults = {"browser": data.pop("browser")}
+        data = self.cleaned_data
+        user, endpoint = data["user"], data["endpoint"]
 
-        subscription, created = PushSubscription.objects.get_or_create(**data, defaults=defaults)
-
-        if status_type == "unsubscribe" or not user_wants_push(data["user"]):
-            subscription.delete()
+        if data["status_type"] == "unsubscribe" or not user_wants_push(user):
+            PushSubscription.objects.filter(user=user, endpoint=endpoint).delete()
             return
 
-        # get_or_create() only saves on create, so bump re-confirmations explicitly to keep staleness detectable.
-        if not created:
-            subscription.last_confirmed_at = now()
-            subscription.save(update_fields=["last_confirmed_at"])
+        # Upsert by endpoint: concurrent subscribe requests (Safari fires several) and rotated keys update the row,
+        # and a browser that switched accounts moves to the new one.
+        PushSubscription.objects.update_or_create(
+            endpoint=endpoint,
+            defaults={
+                "user": user,
+                "browser": data["browser"],
+                "user_agent": data["user_agent"],
+                "auth": data["auth"],
+                "p256dh": data["p256dh"],
+                "last_confirmed_at": now(),
+            },
+        )

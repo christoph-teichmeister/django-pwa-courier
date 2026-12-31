@@ -9,7 +9,8 @@ class PushSubscription(models.Model):
 
     browser = models.CharField(max_length=100)
     user_agent = models.CharField(max_length=500, blank=True)
-    endpoint = models.URLField(max_length=500)
+    # One browser profile: belongs to one account only
+    endpoint = models.URLField(max_length=500, unique=True)
     auth = models.CharField(max_length=100)
     p256dh = models.CharField(max_length=100)
 

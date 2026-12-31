@@ -8,9 +8,14 @@ from django.utils.timezone import now
 from pywebpush import WebPushException, webpush
 
 from pwa_courier.models import PushSubscription
+from pwa_courier.pinned_session import create_pinned_session
 from pwa_courier.settings import get_pwa_manifest, get_pwa_webpush_settings, user_wants_push
+from pwa_courier.validators import is_safe_push_endpoint
 
 logger = logging.getLogger(__name__)
+
+# pywebpush defaults to no timeout; a hung push service would stall the caller.
+PUSH_TIMEOUT_SECONDS = 5
 
 
 @dataclass
@@ -63,16 +68,22 @@ def has_only_stale_subscriptions(user) -> bool:
 
 
 def _send(subscription: PushSubscription, payload: str, ttl: int) -> bool:
+    if not is_safe_push_endpoint(subscription.endpoint):
+        logger.warning("Web push to subscription %s skipped: unsafe endpoint", subscription.pk)
+        return False
     try:
-        webpush(
-            subscription_info={
-                "endpoint": subscription.endpoint,
-                "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
-            },
-            data=payload,
-            ttl=ttl,
-            **_vapid_kwargs(),
-        )
+        with create_pinned_session() as session:
+            webpush(
+                subscription_info={
+                    "endpoint": subscription.endpoint,
+                    "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
+                },
+                data=payload,
+                ttl=ttl,
+                timeout=PUSH_TIMEOUT_SECONDS,
+                requests_session=session,
+                **_vapid_kwargs(),
+            )
     except WebPushException as e:
         status = getattr(e.response, "status_code", None)
         if status in (HTTPStatus.NOT_FOUND, HTTPStatus.GONE):
@@ -80,6 +91,10 @@ def _send(subscription: PushSubscription, payload: str, ttl: int) -> bool:
             subscription.delete()
         else:
             logger.warning("Web push to subscription %s failed: %s", subscription.pk, e)
+        return False
+    except Exception:
+        # Network errors and broken stored keys: one subscription must not stop the others or the caller.
+        logger.exception("Web push to subscription %s failed", subscription.pk)
         return False
     return True
 

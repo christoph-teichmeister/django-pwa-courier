@@ -2,16 +2,14 @@ import http
 import json
 
 from django.http import HttpResponse
-from django.utils.decorators import method_decorator
 from django.views import generic
-from django.views.decorators.csrf import csrf_exempt
 
 from pwa_courier.forms import PushSubscriptionForm
 
 
-@method_decorator(csrf_exempt, name="dispatch")
 class PushSubscribeView(generic.View):
-    """POST {status_type: subscribe|unsubscribe, subscription: PushSubscription.toJSON(), browser, user_agent}.
+    """CSRF protected (send X-CSRFToken). POSTed JSON:
+    {status_type: subscribe|unsubscribe, subscription: PushSubscription.toJSON(), browser, user_agent}
 
     201 subscribed, 202 unsubscribed, 400 invalid (JSON form errors), 401 not logged in.
     """
@@ -28,13 +26,18 @@ class PushSubscribeView(generic.View):
             data = {}
         if not isinstance(data, dict):
             data = {}
-        subscription = data.pop("subscription", None) or {}
+        subscription = data.pop("subscription", None)
+        if not isinstance(subscription, dict):
+            subscription = {}
+        keys = subscription.get("keys")
+        if not isinstance(keys, dict):
+            keys = {}
 
         form = PushSubscriptionForm(
             data={
                 **data,
                 "endpoint": subscription.get("endpoint"),
-                **subscription.get("keys", {}),
+                **keys,
                 "user": request.user.pk,
             }
         )
