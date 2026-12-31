@@ -3,11 +3,12 @@ from datetime import timedelta
 from unittest import mock
 
 import pytest
+import requests
 from django.utils.timezone import now
 from pywebpush import WebPushException
 
 from pwa_courier.models import PushSubscription
-from pwa_courier.notifications import Notification, has_only_stale_subscriptions
+from pwa_courier.notifications import PUSH_TIMEOUT_SECONDS, Notification, has_only_stale_subscriptions
 
 
 @pytest.fixture
@@ -75,3 +76,23 @@ def test_has_only_stale_subscriptions(admin_user, subscription):
 
     PushSubscription.objects.all().delete()
     assert has_only_stale_subscriptions(admin_user)
+
+
+@pytest.mark.django_db
+def test_send_is_pinned_and_bounded(admin_user, subscription):
+    with mock.patch("pwa_courier.notifications.webpush") as webpush:
+        Notification(head="Hi", body="There").send_to(admin_user)
+
+    assert webpush.call_args.kwargs["timeout"] == PUSH_TIMEOUT_SECONDS
+    assert webpush.call_args.kwargs["requests_session"].trust_env is False
+
+
+@pytest.mark.django_db
+def test_network_error_and_unsafe_endpoint_do_not_raise(admin_user, subscription):
+    with mock.patch("pwa_courier.notifications.webpush", side_effect=requests.ConnectionError):
+        assert Notification(head="Hi", body="There").send_to(admin_user) == [False]
+
+    PushSubscription.objects.update(endpoint="http://127.0.0.1/x")
+    with mock.patch("pwa_courier.notifications.webpush") as webpush:
+        assert Notification(head="Hi", body="There").send_to(admin_user) == [False]
+    webpush.assert_not_called()

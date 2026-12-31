@@ -18,7 +18,9 @@ def test_pwa_meta_links_manifest_and_ios_tags(settings):
 def test_pwa_serviceworker_passes_nonce_and_only_public_key(settings):
     settings.PWA_WEBPUSH = {**settings.PWA_WEBPUSH, "VAPID_PRIVATE_KEY": "secret-private"}
 
-    html = _render("pwa_serviceworker", csp_nonce="n0nce")
+    html = _render("pwa_serviceworker", csp_nonce="n0nce", csrf_token="t0ken")
+
+    assert "'X-CSRFToken': 't0ken'" in html
 
     assert 'nonce="n0nce"' in html
     assert "PUBLICKEY" in html

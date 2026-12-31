@@ -20,7 +20,7 @@
           browser: match ? match[0].toLowerCase() : 'unknown',
           user_agent: navigator.userAgent.slice(0, 500),
         }),
-        headers: {'content-type': 'application/json'},
+        headers: {'content-type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
         credentials: 'include',
       }).then(response => {
         if (debug) console.debug('push subscribe response', response.status);
@@ -73,7 +73,7 @@
     }).catch(error => {
       console.error('Push subscription failed:', error);
       if (String(error).includes('push service error')) {
-        window.alert("If you are using Brave, enable 'Use Google services for push messaging' in brave://settings/privacy");
+        console.warn("If you are using Brave, enable 'Use Google services for push messaging' in brave://settings/privacy");
       } else {
         window.alert(saveFailedMessage);
       }

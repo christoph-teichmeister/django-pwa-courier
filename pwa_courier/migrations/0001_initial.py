@@ -21,7 +21,7 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('browser', models.CharField(max_length=100)),
                 ('user_agent', models.CharField(blank=True, max_length=500)),
-                ('endpoint', models.URLField(max_length=500)),
+                ('endpoint', models.URLField(max_length=500, unique=True)),
                 ('auth', models.CharField(max_length=100)),
                 ('p256dh', models.CharField(max_length=100)),
                 ('last_confirmed_at', models.DateTimeField(default=django.utils.timezone.now, verbose_name='Last confirmed at')),
