@@ -103,3 +103,22 @@ def test_csrf_token_is_required(admin_user):
     client.force_login(admin_user)
 
     assert client.post(URL, _body(), content_type="application/json").status_code == HTTPStatus.FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_deeply_nested_json_gets_400(admin_client):
+    response = admin_client.post(URL, "[" * 100_000, content_type="application/json")
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+
+
+@pytest.mark.django_db
+def test_only_the_newest_subscriptions_are_kept(admin_client, monkeypatch):
+    monkeypatch.setattr("pwa_courier.forms.MAX_SUBSCRIPTIONS_PER_USER", 2)
+
+    for number in (1, 2, 3):
+        endpoint = f"https://push.example.com/{number}"
+        admin_client.post(URL, _body(endpoint=endpoint), content_type="application/json")
+
+    kept = set(PushSubscription.objects.values_list("endpoint", flat=True))
+    assert kept == {"https://push.example.com/2", "https://push.example.com/3"}

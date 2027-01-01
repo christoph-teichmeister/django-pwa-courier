@@ -8,7 +8,7 @@ const staticUrl = "{% get_static_prefix %}";
 
 const filesToPrecache = [
   offlineUrl,
-  {% for icon in PWA_MANIFEST.icons %}"{{ icon.src|escapejs }}",
+  {% for icon in PWA_MANIFEST.icons %}"{{ icon.src|escapejs }}{% if PWA_ICON_VERSION %}?v={{ PWA_ICON_VERSION|escapejs }}{% endif %}",
   {% endfor %}{% block precache %}{% endblock %}
 ];
 
@@ -45,7 +45,7 @@ self.addEventListener("fetch", event => {
   }
 
   if (request.mode === "navigate") {
-    // Pages: network first, then the cached copy, then the offline page
+    // Pages: network first, else a precached page or the offline page
     event.respondWith(
       fetch(request)
         .catch(() => caches.match(request).then(cached => cached || caches.match(offlineUrl)))
@@ -60,7 +60,13 @@ self.addEventListener("fetch", event => {
 {% endblock fetch %}
 
 self.addEventListener("push", event => {
-  const {head, ...options} = JSON.parse(event.data.text());
+  let data = {};
+  try {
+    data = event.data.json() || {};
+  } catch (error) {
+    console.warn("Push without JSON data:", error);
+  }
+  const {head = "{{ PWA_MANIFEST.name|default:''|escapejs }}", ...options} = data;
   // Keep the worker alive until the notification is shown (iOS drops the subscription otherwise)
   event.waitUntil(self.registration.showNotification(head, options));
 });

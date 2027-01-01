@@ -34,3 +34,11 @@ def test_service_worker_without_admin(client, settings):
     content = client.get("/serviceworker.js").content.decode()
 
     assert 'adminUrl = ""' in content
+
+
+def test_service_worker_precaches_versioned_icons(client, settings):
+    settings.PWA_ICON_VERSION = 7
+
+    content = client.get("/serviceworker.js").content.decode()
+
+    assert r'"/static/icon\u002D192.png?v=7"' in content

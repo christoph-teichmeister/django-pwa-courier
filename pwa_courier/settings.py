@@ -40,10 +40,6 @@ def get_pwa_icon_version() -> str:
     return str(value)
 
 
-def get_pwa_web_protocol() -> str:
-    return getattr(settings, "PWA_WEB_PROTOCOL", "")
-
-
 def user_wants_push(user) -> bool:
     """`PWA_USER_WANTS_PUSH` may be a dotted path to `callable(user) -> bool`."""
     if path := getattr(settings, "PWA_USER_WANTS_PUSH", ""):

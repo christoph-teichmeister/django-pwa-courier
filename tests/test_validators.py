@@ -34,3 +34,8 @@ class TestIsSafePushEndpoint:
     )
     def test_internal_or_non_https_endpoints_fail(self, endpoint: str) -> None:
         assert not is_safe_push_endpoint(endpoint)
+
+    def test_nat64_is_judged_by_the_embedded_ipv4(self) -> None:
+        assert is_safe_push_endpoint("https://[64:ff9b::808:808]/push")
+        assert not is_safe_push_endpoint("https://[64:ff9b::7f00:1]/push")
+        assert not is_safe_push_endpoint("https://[64:ff9b:1::808:808]/push")

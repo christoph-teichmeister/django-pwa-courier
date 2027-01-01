@@ -54,7 +54,9 @@ PWA_WEBPUSH = {
     "VAPID_ADMIN_EMAIL": "admin@example.com",
     "STALE_AFTER_DAYS": 10,
 }
-PWA_CACHE_VERSION = "1"  # bump (e.g. git commit) to drop old service worker caches
+# Static files are cached first and never expire: unless you use ManifestStaticFilesStorage (hashed names),
+# change this on every deploy (e.g. the git commit), or users keep old CSS/JS
+PWA_CACHE_VERSION = "1"
 PWA_ICON_VERSION = 3  # optional, `?v=` on icons; or a dotted path to a callable
 PWA_USER_WANTS_PUSH = "..."  # optional dotted path to callable(user) -> bool,
 # default: user.wants_to_receive_webpush_notifications or True
@@ -80,6 +82,9 @@ Run `python manage.py migrate`.
 `pwaCourier.subscribe()` must run from a user gesture (iOS). It resolves to `true` when subscribed and fires a
 `notificationsEnabled` event on `document`. `pwaCourier.unsubscribe()` removes the subscription.
 
+A subscription stays bound to its account after logout. If browsers are shared, call `pwaCourier.unsubscribe()`
+before logging out. Each user keeps the 20 most recently confirmed subscriptions.
+
 ### Sending
 
 ```python
@@ -96,8 +101,8 @@ Expired subscriptions (404/410) are deleted, other push errors are logged and re
 
 ### Service worker
 
-The package worker precaches the offline page and manifest icons, serves pages network-first (cached copy, then
-`/offline/` as fallback) and static files cache-first, shows pushes and handles notification clicks (focuses an open
+The package worker precaches the offline page and manifest icons, serves pages network-first (else a precached page
+or `/offline/`) and static files cache-first, shows pushes and handles notification clicks (focuses an open
 window and redirects it, else opens one). Extend it:
 
 ```django

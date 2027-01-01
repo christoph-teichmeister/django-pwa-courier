@@ -5,6 +5,9 @@ from pwa_courier.models import PushSubscription
 from pwa_courier.settings import user_wants_push
 from pwa_courier.validators import validate_push_endpoint
 
+# send_to() calls them one after another, so one account must not be able to pile up endpoints
+MAX_SUBSCRIPTIONS_PER_USER = 20
+
 
 class PushSubscriptionForm(forms.ModelForm):
     status_type = forms.ChoiceField(choices=[("subscribe", "subscribe"), ("unsubscribe", "unsubscribe")])
@@ -45,3 +48,8 @@ class PushSubscriptionForm(forms.ModelForm):
                 "last_confirmed_at": now(),
             },
         )
+        own = PushSubscription.objects.filter(user=user)
+        newest = list(
+            own.order_by("-last_confirmed_at", "-pk").values_list("pk", flat=True)[:MAX_SUBSCRIPTIONS_PER_USER]
+        )
+        own.exclude(pk__in=newest).delete()

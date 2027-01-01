@@ -28,4 +28,5 @@ class ServiceWorkerView(generic.TemplateView):
             "PWA_CACHE_PREFIX": f"{manifest.get('short_name') or manifest.get('name') or 'pwa'}-cache-",
             "PWA_CACHE_VERSION": settings.get_pwa_cache_version(),
             "PWA_ADMIN_URL": admin_url,
+            "PWA_ICON_VERSION": settings.get_pwa_icon_version(),
         }

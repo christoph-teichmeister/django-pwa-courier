@@ -5,6 +5,9 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 _INTERNAL_HOST_SUFFIXES = (".local", ".localhost", ".internal", ".lan", ".home.arpa")
+# NAT64 translates these to IPv4; "is_global" says nothing about the embedded address
+_NAT64_PREFIX = ipaddress.ip_network("64:ff9b::/96")
+_NAT64_LOCAL_PREFIX = ipaddress.ip_network("64:ff9b:1::/48")
 
 
 def is_safe_push_endpoint(endpoint: str) -> bool:
@@ -33,6 +36,11 @@ def is_safe_push_endpoint(endpoint: str) -> bool:
 
 def is_public_address(address: str) -> bool:
     ip = ipaddress.ip_address(address)
+    if ip in _NAT64_LOCAL_PREFIX:
+        return False
+    if ip in _NAT64_PREFIX:
+        # Not rejected as a whole: on NAT64 hosts public push services resolve into this prefix
+        ip = ipaddress.IPv4Address(ip.packed[-4:])
     return ip.is_global and not ip.is_multicast
 
 

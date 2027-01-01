@@ -36,7 +36,7 @@ from pwa_courier import __version__  # noqa: E402
 # -- Project information -----------------------------------------------------
 
 project = "django-pwa-courier"
-copyright = "2025, Ambient Innovation: GmbH"  # noqa: A001
+copyright = "2025, Chris Teichmeister"  # noqa: A001
 author = "Chris Teichmeister <christoph.teichmeister@gmail.com>"
 version = __version__
 release = __version__

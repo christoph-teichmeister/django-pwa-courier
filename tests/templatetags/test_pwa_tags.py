@@ -34,3 +34,8 @@ def test_pwa_ios_install_hint_renders_hidden_banner():
 
     assert 'id="pwa-ios-install-hint" hidden' in html
     assert "Add to Home Screen" in html
+
+
+def test_missing_nonce_renders_empty():
+    assert 'nonce=""' in _render("pwa_serviceworker")
+    assert 'nonce=""' in _render("pwa_ios_install_hint")

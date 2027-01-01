@@ -22,7 +22,7 @@ class PushSubscribeView(generic.View):
 
         try:
             data = json.loads(request.body.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             data = {}
         if not isinstance(data, dict):
             data = {}

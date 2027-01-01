@@ -28,7 +28,7 @@ METADATA = PackageMetadata(
     license=LICENSE_MIT,
     license_year=2025,
     development_status=DEPLOYMENT_STATUS_BETA,
-    has_migrations=False,
+    has_migrations=True,
     readme_content=ReadmeContent(uses_internationalisation=False),
     dependencies=[
         f"Django>={SUPPORTED_DJANGO_VERSIONS[0]}",

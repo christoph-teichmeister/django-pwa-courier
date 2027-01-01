@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 from http import HTTPStatus
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.utils.timezone import now
 from pywebpush import WebPushException, webpush
 
@@ -47,7 +48,10 @@ class Notification:
             "notificationClickUrl": self.click_url,
             "actionClickUrls": [{"action": a.get("action", ""), "url": a.get("url", "")} for a in self.actions],
         }
-        return json.dumps(data)
+        # Browsers may request "null" as a URL for an icon or image sent as null
+        data = {key: value for key, value in data.items() if value is not None}
+        # DjangoJSONEncoder: gettext_lazy strings and reverse_lazy URLs
+        return json.dumps(data, cls=DjangoJSONEncoder)
 
     def send_to(self, user) -> list[bool]:
         """One bool per subscription of the user: True if the push service accepted it."""

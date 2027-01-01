@@ -10,6 +10,13 @@
       return Uint8Array.from(rawData, char => char.charCodeAt(0));
     };
 
+    // False after a VAPID key rotation: pushes signed with the new key fail for the old subscription
+    const usesCurrentKey = (subscription) => {
+      const key = subscription.options && subscription.options.applicationServerKey;
+      if (!vapidPublicKey || !key) return true;
+      return new Uint8Array(key).toString() === urlB64ToUint8Array(vapidPublicKey).toString();
+    };
+
     const sendSubData = (subscription, statusType = 'subscribe') => {
       const match = navigator.userAgent.match(/(firefox|msie|chrome|safari|trident)/ig);
       return fetch('{% url "pwa_courier:push_subscribe" %}', {
@@ -55,11 +62,18 @@
 
     // Call from a user gesture (button click): iOS refuses the permission prompt otherwise
     // (ask for permission first, before any await, so the gesture is still active)
-    const subscribe = () => ensureNotificationPermission().then(permission => {
+    const subscribe = () => !('serviceWorker' in navigator) ? Promise.resolve(false) : ensureNotificationPermission().then(permission => {
       if (permission !== 'granted') return false;
       return navigator.serviceWorker.ready.then(registration => {
         if (!pushIsSupported(registration)) return false;
         return registration.pushManager.getSubscription()
+          .then(subscription => {
+            if (!subscription || usesCurrentKey(subscription)) return subscription;
+            // The server row of the old one is only tidied up, a failure must not block subscribing anew
+            return sendSubData(subscription, 'unsubscribe').catch(() => {})
+              .then(() => subscription.unsubscribe())
+              .then(() => null);
+          })
           .then(subscription => subscription || registration.pushManager.subscribe({
             userVisibleOnly: true,
             ...(vapidPublicKey && {applicationServerKey: urlB64ToUint8Array(vapidPublicKey)}),
@@ -80,7 +94,7 @@
       return false;
     });
 
-    const unsubscribe = () => navigator.serviceWorker.ready
+    const unsubscribe = () => !('serviceWorker' in navigator) ? Promise.resolve() : navigator.serviceWorker.ready
       .then(registration => registration.pushManager.getSubscription())
       .then(subscription => subscription && sendSubData(subscription, 'unsubscribe').then(() => subscription.unsubscribe()));
 
@@ -94,7 +108,7 @@
         // Re-send an existing subscription on every load, so the server knows it is still alive
         if ('Notification' in window && Notification.permission === 'granted' && pushIsSupported(registration)) {
           registration.pushManager.getSubscription()
-            .then(subscription => subscription && sendSubData(subscription))
+            .then(subscription => subscription && usesCurrentKey(subscription) && sendSubData(subscription))
             .catch(error => console.error('Re-confirming push subscription failed:', error));
         }
       })

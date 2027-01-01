@@ -5,9 +5,9 @@ from pwa_courier import settings
 register = template.Library()
 
 
-def _nonce(context) -> str | None:
+def _nonce(context) -> str:
     # inclusion tags replace the parent context, so the CSP nonce must be passed through
-    return context.get("csp_nonce") if context else None
+    return (context.get("csp_nonce") if context else None) or ""
 
 
 @register.inclusion_tag("django_pwa_courier/pwa/load_meta_data.html", takes_context=True)

@@ -5,6 +5,7 @@ from unittest import mock
 import pytest
 import requests
 from django.utils.timezone import now
+from django.utils.translation import gettext_lazy
 from pywebpush import WebPushException
 
 from pwa_courier.models import PushSubscription
@@ -96,3 +97,12 @@ def test_network_error_and_unsafe_endpoint_do_not_raise(admin_user, subscription
     with mock.patch("pwa_courier.notifications.webpush") as webpush:
         assert Notification(head="Hi", body="There").send_to(admin_user) == [False]
     webpush.assert_not_called()
+
+
+def test_payload_takes_lazy_strings_and_omits_none(settings):
+    settings.PWA_MANIFEST = {}
+
+    payload = json.loads(Notification(head=gettext_lazy("Hi"), body="There").payload())
+
+    assert payload["head"] == "Hi"
+    assert not {"icon", "badge", "image", "vibrate"} & payload.keys()
