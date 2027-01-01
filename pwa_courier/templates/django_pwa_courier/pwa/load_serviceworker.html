@@ -69,10 +69,10 @@
         return registration.pushManager.getSubscription()
           .then(subscription => {
             if (!subscription || usesCurrentKey(subscription)) return subscription;
+            // Not awaited: a server round trip before pushManager.subscribe() could cost the user gesture on iOS.
             // The server row of the old one is only tidied up, a failure must not block subscribing anew
-            return sendSubData(subscription, 'unsubscribe').catch(() => {})
-              .then(() => subscription.unsubscribe())
-              .then(() => null);
+            sendSubData(subscription, 'unsubscribe').catch(() => {});
+            return subscription.unsubscribe().then(() => null);
           })
           .then(subscription => subscription || registration.pushManager.subscribe({
             userVisibleOnly: true,

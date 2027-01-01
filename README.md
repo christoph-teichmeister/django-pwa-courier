@@ -85,6 +85,9 @@ Run `python manage.py migrate`.
 A subscription stays bound to its account after logout. If browsers are shared, call `pwaCourier.unsubscribe()`
 before logging out. Each user keeps the 20 most recently confirmed subscriptions.
 
+If you rotate the VAPID keys, existing subscriptions stop receiving pushes without any notice in the page: each
+browser has to call `pwaCourier.subscribe()` again (e.g. via your "Enable notifications" button).
+
 ### Sending
 
 ```python
