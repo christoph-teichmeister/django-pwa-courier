@@ -10,7 +10,7 @@ from ambient_package_update.metadata.package import PackageMetadata
 from ambient_package_update.metadata.readme import ReadmeContent
 
 METADATA = PackageMetadata(
-    module_name="django_pwa_courier",
+    module_name="pwa_courier",
     package_name="django-pwa-courier",
     github_package_group="christoph-teichmeister",
     authors=[
@@ -28,7 +28,7 @@ METADATA = PackageMetadata(
     license=LICENSE_MIT,
     license_year=2025,
     development_status=DEPLOYMENT_STATUS_BETA,
-    has_migrations=False,
+    has_migrations=True,
     readme_content=ReadmeContent(uses_internationalisation=False),
     dependencies=[
         f"Django>={SUPPORTED_DJANGO_VERSIONS[0]}",

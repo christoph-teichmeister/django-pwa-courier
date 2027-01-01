@@ -25,18 +25,18 @@ settings.configure(
         "django.contrib.sessions",
         "django.contrib.messages",
         "django.contrib.staticfiles",
-        "django_pwa_courier",
+        "pwa_courier",
     ],
     SECRET_KEY="ASDFjklö123456890",
 )
 django.setup()
 
-from django_pwa_courier import __version__  # noqa: E402
+from pwa_courier import __version__  # noqa: E402
 
 # -- Project information -----------------------------------------------------
 
 project = "django-pwa-courier"
-copyright = "2025, Ambient Innovation: GmbH"  # noqa: A001
+copyright = "2025, Chris Teichmeister"  # noqa: A001
 author = "Chris Teichmeister <christoph.teichmeister@gmail.com>"
 version = __version__
 release = __version__

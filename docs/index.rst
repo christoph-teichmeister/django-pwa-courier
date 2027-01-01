@@ -1,5 +1,5 @@
-django-pony-express
-===================
+django-pwa-courier
+==================
 
 .. mdinclude:: ../README.md
 
@@ -7,8 +7,6 @@ django-pony-express
    :maxdepth: 1
    :caption: Contents:
 
-   features/introduction.md
-   features/configuration.md
    features/changelog.rst
 
 Indices and tables
